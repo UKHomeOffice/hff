@@ -16,5 +16,5 @@
 - [ ] I have written tests (if relevant)
 - [ ] I have created a JIRA number for my branch
 - [ ] I have created a JIRA number for my commit
-- [ ] Ensure drone builds are green especially tests
+- [ ] Ensure Github action workflows are green especially tests
 - [ ] I will squash the commits before merging
