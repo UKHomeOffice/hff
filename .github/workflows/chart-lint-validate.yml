@@ -33,7 +33,7 @@ on:
 
 jobs:
   validation:
-    uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/.github/workflows/validation.yml@1.1.2
+    uses: Home-Office-Digital/core-cloud-workflow-helm-ecr-actions/.github/workflows/validation.yml@1.1.3
     with:
       chart_directory: ${{ inputs.chart_directory || github.event.inputs.chart_directory || 'charts/hff' }}
       helm_version: ${{ inputs.helm_version || github.event.inputs.helm_version || '' }}
