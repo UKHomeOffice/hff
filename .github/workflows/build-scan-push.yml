@@ -10,8 +10,8 @@ on:
             - CCL-*
   
 jobs:
-    # Temporarily disabled actual HFF image jobs while CVE fixes are in progress.
-    # TODO: Re-enable the real HFF image jobs once CVEs are remediated.
+    # Pull request images only (tag pr-<number>-<head sha>). Main images come from build-scan-hofprod and reach the
+    # nonprod ECR through registry replication (hof-terraform infrastructure/ecr-registry-replication).
     build-scan-hofnotprod:
         if: github.event_name == 'pull_request'
         permissions:
@@ -44,4 +44,26 @@ jobs:
             tag_latest: false
         secrets:
             AWS_ECR_ACCOUNT_ID: ${{ secrets.HOFPROD_AWS_ECR_ACCOUNT_ID }}
-            ROLE_TO_ASSUME: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }} 
+            ROLE_TO_ASSUME: ${{ secrets.HOFPROD_ROLE_TO_ASSUME }}
+
+    # Waits for build-scan-hofprod's <sha> image to replicate into the nonprod ECR, then opens a hof-deploy PR setting
+    # argocd/notprod/uat/hff/values.yaml image.tag to it, approves it with a separate reviewer App and enables auto-merge.
+    # See README "Automatic UAT promotion".
+    promote-image-to-uat:
+        needs: build-scan-hofprod
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        permissions:
+            contents: read
+            id-token: write
+        uses: UKHomeOffice/hof-github-actions/.github/workflows/promote-image-to-uat.yml@main
+        with:
+            service_name: hff
+            ecr_repository: hff/hff-app
+            values_file: argocd/notprod/uat/hff/values.yaml
+        secrets:
+            HOF_UKHO_GH_APP_ID: ${{ secrets.HOF_UKHO_GH_APP_ID }}
+            HOF_UKHO_GH_APP_PK: ${{ secrets.HOF_UKHO_GH_APP_PK }}
+            DEPENDABOT_APPROVER_APP_ID: ${{ secrets.DEPENDABOT_APPROVER_APP_ID }}
+            DEPENDABOT_APPROVER_PRIVATE_KEY: ${{ secrets.DEPENDABOT_APPROVER_PRIVATE_KEY }}
+            HOFNOTPROD_ROLE_TO_ASSUME: ${{ secrets.HOFNOTPROD_ROLE_TO_ASSUME }}
+            HOFNOTPROD_AWS_ECR_ACCOUNT_ID: ${{ secrets.HOFNOTPROD_AWS_ECR_ACCOUNT_ID }}

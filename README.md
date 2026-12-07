@@ -85,6 +85,10 @@ By following these steps, you should be able to install and run your application
 
 This application is containerised and ready for deployment on Kubernetes. Refer to the `kube/` directory for Kubernetes deployment scripts.
 
+### Automatic UAT promotion
+
+On pushes to `main`, [build-scan-push.yml](.github/workflows/build-scan-push.yml) publishes `hff/hff-app` to the prod ECR with the full commit SHA as its tag. After the build succeeds, the shared workflow waits for the image to replicate to the nonprod ECR and opens a PR in `hof-deploy` to update HFF's UAT image tag. Pull request images are published only to nonprod and are never promoted. See [Promote a service image to UAT](https://github.com/UKHomeOffice/hof-github-actions/blob/main/README.md#promote-a-service-image-to-uat) for workflow behaviour, required secrets and testing.
+
 ## Linking to this feedback form from another HOF project
 
 In a HOF project the feedback banner and URL are enabled by adding it as `res.locals.feedbackUrl` via an `app.use` function in the `server.js` of that project.
