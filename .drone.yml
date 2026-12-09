@@ -38,7 +38,7 @@ trigger:
 
 node_image: &node_image
   pull: if-not-exists
-  image: quay.io/ukhomeofficedigital/hof-nodejs@sha256:ebf742568d6fa9505e5b8740dbb6bf7f4d38ea3a22fc2a940ee57cfa3a95a41e
+  image: quay.io/ukhomeofficedigital/hof-nodejs@sha256:2c1f4dee46e8bd13989aa55b30a8804ab495d3ca66d300aa7bf1e731d637b82a
 
 linting: &linting
   <<: *node_image
@@ -135,7 +135,7 @@ steps:
         cpu: 1000
         memory: 1024Mi
     environment:
-      IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs@sha256:ebf742568d6fa9505e5b8740dbb6bf7f4d38ea3a22fc2a940ee57cfa3a95a41e
+      IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs@sha256:2c1f4dee46e8bd13989aa55b30a8804ab495d3ca66d300aa7bf1e731d637b82a
       SEVERITY: MEDIUM,HIGH,CRITICAL  --dependency-tree
       FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
