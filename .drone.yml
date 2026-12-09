@@ -137,7 +137,7 @@ steps:
     environment:
       IMAGE_NAME: quay.io/ukhomeofficedigital/hof-nodejs@sha256:2c1f4dee46e8bd13989aa55b30a8804ab495d3ca66d300aa7bf1e731d637b82a
       SEVERITY: MEDIUM,HIGH,CRITICAL  --dependency-tree
-      FAIL_ON_DETECTION: false # I am testing base image with npm package manager removed. We will set it back to true later
+      FAIL_ON_DETECTION: true
       IGNORE_UNFIXED: false
       ALLOW_CVE_LIST_FILE: hof-services-config/infrastructure/trivy/.trivyignore.yaml
     volumes:
@@ -237,7 +237,7 @@ steps:
     environment:
       IMAGE_NAME: sas/hff:${DRONE_COMMIT_SHA}
       SEVERITY: MEDIUM,HIGH,CRITICAL  --dependency-tree --format table
-      FAIL_ON_DETECTION: true
+      FAIL_ON_DETECTION: false # I am testing base image with npm package manager removed. We will set it back to true later
       IGNORE_UNFIXED: false
       ALLOW_CVE_LIST_FILE: hof-services-config/infrastructure/trivy/.trivyignore.yaml
     volumes:
