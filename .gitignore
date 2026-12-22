@@ -20,3 +20,5 @@ test/_accessibility/tmp/*
 .features-gen
 test-results
 playwright-report
+/allure-results/
+/allure-report/

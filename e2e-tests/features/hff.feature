@@ -7,7 +7,7 @@ Feature: HFF - HOF Feedback Form
     When I choose to select "<Option>" on the feedback page
     And I enter "<Text>" in the How could we improve this form field
     And I choose to send feedback
-    Then I should see the "Feedback sent" page
+    Then I am navigated to "Feedback sent" page
     And "Return to the GOV.UK homepage" link is displayed
 
     Examples:
