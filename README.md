@@ -81,6 +81,17 @@ By following these steps, you should be able to install and run your application
 
 `$ yarn test:unit`
 
+### Playwright E2E reports
+
+Run E2E tests with `yarn test:e2e`. Generate and open a single-file Allure report with
+`yarn test:e2e:report`; the report is created at `allure-report/index.html`.
+
+Drone's `nightly_e2e_playwright` cron runs the tests against the HFF environment configured by
+the `NIGHTLY_E2E_BASE_URL` secret (set to `https://www.hof-feedback.homeoffice.gov.uk` for
+production). It requires the existing `SAS_HOF_EMAIL`, `slack_sas_hof_e2e_tests_webhook`, and
+GitHub App secrets used by the Drone pipeline. The job publishes the report as a downloadable
+single-file HTML release asset and sends a Slack report on both successful and failed runs.
+
 ## Deployment
 
 This application is containerised and ready for deployment on Kubernetes. Refer to the `kube/` directory for Kubernetes deployment scripts.
