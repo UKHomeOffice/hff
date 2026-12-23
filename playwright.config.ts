@@ -29,13 +29,13 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 1,
   reporter: [
-  ['list'],
-  ['allure-playwright', {
-    resultsDir: 'allure-results',
-    detail: true,
-    suiteTitle: true,
-  }],
-],
+    ['list'],
+    ['allure-playwright', {
+      resultsDir: 'allure-results',
+      detail: true,
+      suiteTitle: true,
+    }],
+  ],
   use: {
     baseURL,
     viewport: null,
