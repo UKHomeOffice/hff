@@ -339,7 +339,7 @@ steps:
       event: pull_request
       status: [success, failure]
     depends_on:
-      - e2e_tests
+      - deploy_to_branch
 
   # Upload Allure report for PR and comment a download link
   - name: publish_e2e_report_to_pr
@@ -363,6 +363,7 @@ steps:
       event: pull_request
       status: [success, failure]
     depends_on:
+      - e2e_tests
       - generate_github_app_token
 
 
