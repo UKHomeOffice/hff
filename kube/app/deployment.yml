@@ -110,8 +110,7 @@ spec:
               name: public
 
         - name: nginx-proxy
-          # nginx-proxy-govuk:v4
-          image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/sas/hof-docker-nginx-proxy@sha256:6dea85005f49b80ffee2668a7b57bbfc561e3ddb4acd2faf25fbd698cfe29eee
+          image: 340268328991.dkr.ecr.eu-west-2.amazonaws.com/sas/hof-nginx:1.0.1@sha256:b6487c7e42f7ef45bf2b3742e188629e4fdf2ad495fcf6c9df88a865e32304c8
           resources:
             requests:
               memory: 10Mi
