@@ -8,7 +8,7 @@ Then('the {string} page should have no accessibility violations', async ({ pages
   await pages.basePage.assertAccessibility();
 });
 
-When('I continue from the {string} page', async ({ pages }, page: string) => {
+When('I complete the {string} page with valid answers and continue', async ({ pages }, arg: string) => {
   await pages.hffYourFeedbackPage.selectCheckboxOrRadioOptionWithText('Very satisfied');
   await pages.hffYourFeedbackPage.clickSendFeedBack();
 });
