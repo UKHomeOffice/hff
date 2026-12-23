@@ -6,5 +6,5 @@ Feature: HFF - Accessibility
   Scenario: Accessibility check on every page of the LMR journey
     Given I visit the feedback page
     Then the "Your feedback" page should have no accessibility violations
-    When I continue from the "Make a report" page
+    When I continue from the "Your feedback" page
     Then the "Feedback sent" page should have no accessibility violations
