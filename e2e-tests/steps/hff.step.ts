@@ -4,32 +4,33 @@ import { test } from '../fixture/fixtures';
 
 export const { Given, When, Then } = createBdd(test);
 
-Given('I visit the feedback page', async ({ page }) => {
-  await page.goto('/');
+Given('I visit the feedback page', async ({ pages }) => {
+  await pages.hffYourFeedbackPage.openFbfHomePage();
 });
 
-When('I choose to select {string} on the feedback page', async ({ page }, option: string) => {
+When('I choose to select {string} on the feedback page', async ({ pages }, option: string) => {
   if (!option?.trim()) {
     return;
   }
 
-  await page.getByLabel(option.trim(), { exact: true }).check();
+  await pages.hffYourFeedbackPage.selectCheckboxOrRadioOptionWithText(option);
 });
 
-When('I enter {string} in the How could we improve this form field', async ({ page }, text: string) => {
-  const improvementsField = page.getByLabel('How could we improve this form? (Optional)', { exact: true });
-  await improvementsField.fill(text || '');
+When('I enter {string} in the How could we improve this form field', async ({ pages }, text: string) => {
+  await pages.hffYourFeedbackPage.enterText(text || '');
 });
 
-When('I choose to send feedback', async ({ page }) => {
-  await page.getByRole('button', { name: 'Send feedback', exact: true }).click();
+When('I choose to send feedback', async ({ pages }) => {
+  await pages.hffYourFeedbackPage.clickSendFeedBack();
 });
 
-Then('I should see the {string} page', async ({ page }, expectedPageName: string) => {
-  await expect(page).toHaveURL(/\/feedback-sent$/);
-  await expect(page).toHaveTitle(new RegExp(expectedPageName, 'i'));
+Then('I am navigated to {string} page', async ({ pages }, expectedPageHeaderText: string) => {
+  await pages.hffFeedbackSentPage.assertPageTitle(await pages.hffFeedbackSentPage.expectedPageTitle());
+
+  const actualPageHeaderTextLocator = pages.hffFeedbackSentPage.headerText;
+  await expect(actualPageHeaderTextLocator).toHaveText(expectedPageHeaderText);
 });
 
-Then('{string} link is displayed', async ({ page }, linkText: string) => {
-  await expect(page.getByRole('link', { name: linkText, exact: true })).toBeVisible();
+Then('{string} link is displayed', async ({ pages }, linkText: string) => {
+  await expect(pages.hffFeedbackSentPage.getLinkByText(linkText)).toBeVisible();
 });

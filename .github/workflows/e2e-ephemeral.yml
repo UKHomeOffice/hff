@@ -1,0 +1,149 @@
+name: E2E tests against the ephemeral PR environment
+
+# Called by build-scan-push.yml once the PR image is in ECR. Replaces the e2e_tests and publish_e2e_report_to_pr Drone
+# steps. See README "E2E tests on pull requests".
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e_tests:
+    # The environment is internal, so this needs a self-hosted runner with access to it. Fork PRs are excluded because
+    # they would run untrusted code on that runner.
+    if: >-
+      vars.E2E_RUNNER_LABEL != '' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.E2E_RUNNER_LABEL }}
+    container: mcr.microsoft.com/playwright:v1.66.1-noble
+    timeout-minutes: 30
+    concurrency:
+      group: e2e-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI: "true"
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    outputs:
+      report_url: ${{ steps.upload_report.outputs.artifact-url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.19.0"
+
+      - name: Install dependencies
+        run: |
+          yarn install --frozen-lockfile
+          yarn playwright install --with-deps chromium
+          apt-get update
+          apt-get install -y --no-install-recommends default-jre-headless
+
+      # Must match ingress.internal.host in hof-deploy argocd/notprod/ephemeral/hff/ephemeral.yaml
+      - name: Resolve environment URL
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          slug="$(printf '%s' "$HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | cut -c1-40)"
+          echo "PLAYWRIGHT_BASE_URL=https://hff-pr-${PR_NUMBER}-${slug}.cc-hof-notprod-1.np.internal.core.homeoffice.gov.uk" >> "$GITHUB_ENV"
+
+      # The hostname is the same for every push to the PR, so check the image tag to avoid testing the previous build.
+      # Several matches in a row are needed because old and new pods both serve traffic during a rollout.
+      - name: Wait for this commit to be deployed
+        env:
+          EXPECTED_TAG: pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+        run: |
+          echo "Waiting for ${EXPECTED_TAG} at ${PLAYWRIGHT_BASE_URL}"
+          deadline=$((SECONDS + 600))
+          matches=0
+          last_seen=""
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            if headers="$(curl -fsS --max-time 10 -o /dev/null -D - "${PLAYWRIGHT_BASE_URL}/" 2>&1)"; then
+              seen="$(printf '%s\n' "$headers" | tr -d '\r' | awk 'tolower($1) == "x-image-tag:" { print $2 }')"
+              seen="${seen:-no X-Image-Tag header}"
+            else
+              seen="$(printf '%s\n' "$headers" | tail -n 1)"
+            fi
+
+            if [ "$seen" != "$last_seen" ]; then
+              echo "Currently: ${seen}"
+              last_seen="$seen"
+            fi
+
+            if [ "$seen" = "$EXPECTED_TAG" ]; then
+              matches=$((matches + 1))
+              [ "$matches" -lt 5 ] || exit 0
+              sleep 3
+            else
+              matches=0
+              sleep 10
+            fi
+          done
+
+          echo "::error::${EXPECTED_TAG} was not live within 10 minutes. Last response: ${last_seen}. If the header is missing, update the branch from main."
+          exit 1
+
+      - name: Run Playwright tests
+        run: yarn test:e2e
+
+      - name: Generate Allure report
+        id: generate_report
+        if: ${{ !cancelled() && hashFiles('allure-results/*-result.json') != '' }}
+        run: |
+          yarn allure:generate
+          report="hff-allure-report-pr-${PR_NUMBER}-run-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}.html"
+          mv allure-report/index.html "$report"
+          echo "report=${report}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Allure report
+        id: upload_report
+        if: ${{ !cancelled() && steps.generate_report.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.generate_report.outputs.report }}
+          archive: false
+          if-no-files-found: error
+
+  # Separate job so that the self-hosted runner, which runs PR code, never holds a token with write access.
+  publish_e2e_report_to_pr:
+    needs: e2e_tests
+    if: ${{ !cancelled() && contains(fromJSON('["success", "failure"]'), needs.e2e_tests.result) }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Create or update PR comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RESULT: ${{ needs.e2e_tests.result }}
+          REPORT_URL: ${{ needs.e2e_tests.outputs.report_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- hff-e2e-report -->'
+          if [ -n "$REPORT_URL" ]; then
+            report="[Allure report](${REPORT_URL})"
+          else
+            report="No Allure report was produced"
+          fi
+          body="$(printf '%s\nE2E tests: **%s** for %s\n\n* %s\n* [Workflow run](%s)\n' \
+            "$marker" "$RESULT" "$HEAD_SHA" "$report" "$RUN_URL")"
+
+          comment_id="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"${marker}\"))) | .id" | head -n 1)"
+
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -f body="$body" --jq .html_url
+          else
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" --jq .html_url
+          fi

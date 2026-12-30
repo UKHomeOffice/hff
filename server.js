@@ -1,6 +1,7 @@
 'use strict';
 
 const hof = require('hof');
+const { imageTag } = require('./config');
 
 let settings = require('./hof.settings');
 
@@ -13,6 +14,9 @@ const app = hof(settings);
 
 app.use((req, res, next) => {
   res.locals.htmlLang = 'en';
+  if (imageTag) {
+    res.setHeader('X-Image-Tag', imageTag);
+  }
   next();
 });
 

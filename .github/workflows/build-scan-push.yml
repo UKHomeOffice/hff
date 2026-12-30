@@ -30,6 +30,15 @@ jobs:
             EXEMPTIONS_APP_ID: ${{ secrets.EXEMPTIONS_APP_ID }}
             EXEMPTIONS_APP_PRIVATE_KEY: ${{ secrets.EXEMPTIONS_APP_PRIVATE_KEY }}
 
+    # Tests the PR image once Argo CD has deployed it to the PR's ephemeral environment.
+    e2e-ephemeral:
+        needs: build-scan-hofnotprod
+        if: github.event_name == 'pull_request'
+        permissions:
+            contents: read
+            pull-requests: write
+        uses: ./.github/workflows/e2e-ephemeral.yml
+
     build-scan-hofprod:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         permissions:
