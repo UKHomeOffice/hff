@@ -81,6 +81,26 @@ By following these steps, you should be able to install and run your application
 
 `$ yarn test:unit`
 
+### E2E Tests
+
+`$ yarn test:e2e`
+
+Generate and open a single-file Allure report with `yarn test:e2e:report` (requires Java). The report is created at `allure-report/index.html`.
+
+#### E2E tests on pull requests
+
+For PRs into `main`, [e2e-ephemeral.yml](.github/workflows/e2e-ephemeral.yml) runs after the PR image has been built. It waits for Argo CD to deploy that image to the PR's ephemeral environment, runs the Playwright tests against it, then links the Allure report in a PR comment. Reports are workflow artifacts, so you must be signed in to GitHub to open them.
+
+The environment is internal, so the tests need a self-hosted runner that:
+
+- can reach `*.cc-hof-notprod-1.np.internal.core.homeoffice.gov.uk`
+- can run container jobs
+- has outbound access to npm, `mcr.microsoft.com` and the Ubuntu package repositories
+
+Set the runner's label in the `E2E_RUNNER_LABEL` repository variable. **Until it is set, the E2E tests are skipped.** They are also skipped for PRs from forks.
+
+The workflow identifies the deployed build from the `X-Image-Tag` response header, which the Helm chart enables only for `pr-*` images.
+
 ## Deployment
 
 This application is containerised and ready for deployment on Kubernetes. Refer to the `kube/` directory for Kubernetes deployment scripts.

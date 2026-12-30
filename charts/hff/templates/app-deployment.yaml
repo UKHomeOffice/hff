@@ -89,6 +89,11 @@ spec:
               key: {{ required "secrets.queryKey.key is required" .Values.secrets.queryKey.key }}
         - name: USE_MOCKS
           value: {{ .Values.env.USE_MOCKS | quote }}
+        {{- /* Pull request images only: lets the e2e workflow check which build is live. */}}
+        {{- if hasPrefix "pr-" (toString .Values.image.tag) }}
+        - name: IMAGE_TAG
+          value: {{ .Values.image.tag | quote }}
+        {{- end }}
         {{- if .Values.healthChecks.enabled }}
         livenessProbe:
           httpGet:

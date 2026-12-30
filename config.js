@@ -5,6 +5,7 @@ const env = process.env.NODE_ENV || 'production';
 
 module.exports = {
   env: env,
+  imageTag: process.env.IMAGE_TAG,
   govukNotify: {
     notifyApiKey: process.env.NOTIFY_KEY,
     feedbackInbox: process.env.FEEDBACK_INBOX,
